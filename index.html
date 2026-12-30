@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<!-- Nothing is loaded and nothing can be sent: the token stands behind the # and never reaches a server. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>FitApp</title>
+<style>
+:root { color-scheme: light dark; --bg: #f5f7fa; --card: #fff; --text: #12151c; --muted: #525c6b; --line: #768295; --go: #bd4700; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0b0e13; --card: #14181f; --text: #f7f9fc; --muted: #a7b1c2; --go: #c05c1e; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, sans-serif; }
+main { width: 100%; max-width: 420px; background: var(--card); border-radius: 24px; padding: 28px 24px; }
+h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.15; }
+h2 { margin: 28px 0 4px; font-size: 17px; }
+p { margin: 0 0 12px; color: var(--muted); }
+a, button { display: block; width: 100%; min-height: 52px; padding: 13px 16px; border-radius: 14px; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+.go { background: var(--go); color: #fff; border: 0; margin-top: 16px; }
+button { background: none; color: var(--text); border: 1px solid var(--line); }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+#said:not(:empty) { margin: 12px 0 0; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div id="ok">
+    <h1 data-t="title"></h1>
+    <p data-t="body"></p>
+    <a class="go" id="open" data-t="open"></a>
+    <h2 data-t="noApp"></h2>
+    <p data-t="get"></p>
+    <button id="copy" type="button" data-t="copy"></button>
+    <p id="said" role="status" aria-live="polite"></p>
+  </div>
+  <div id="bad" hidden><h1 data-t="badTitle"></h1><p data-t="badBody"></p></div>
+  <noscript><p>Bitte JavaScript einschalten. Please switch on JavaScript.</p></noscript>
+</main>
+<script>
+const WORDS = {
+  de: { title: "Du bist eingeladen", body: "Jemand möchte mit dir trainieren. Tippe auf den Knopf, dann öffnet sich FitApp und zeigt dir die Crew.", open: "In FitApp öffnen", noApp: "Noch kein FitApp?", get: "FitApp ist noch im geschlossenen Test. Frag die Person, die dich eingeladen hat, nach der App. Danach öffnest du diesen Link noch einmal.", copy: "Code kopieren", copied: "Kopiert. In FitApp: Compete, Einladung einfügen.", failed: "Das Kopieren ging nicht. Öffne den Link noch einmal in deinem Browser.", badTitle: "Dieser Link ist unvollständig", badBody: "Bitte um einen neuen Link und tippe direkt darauf." },
+  en: { title: "You're invited", body: "Someone wants to train with you. Tap the button to open FitApp and see the crew.", open: "Open in FitApp", noApp: "No FitApp yet?", get: "FitApp is still in a closed test. Ask the person who invited you for the app. Then open this link again.", copy: "Copy the code", copied: "Copied. In FitApp: Compete, paste invite.", failed: "Copying did not work. Open the link again in your browser.", badTitle: "This link is incomplete", badBody: "Ask for a new link and tap it directly." },
+  pt: { title: "Você foi convidado(a)", body: "Alguém quer treinar com você. Toque no botão para abrir o FitApp e ver a crew.", open: "Abrir no FitApp", noApp: "Ainda não tem o FitApp?", get: "O FitApp ainda está em teste fechado. Peça o app a quem convidou você. Depois abra este link de novo.", copy: "Copiar o código", copied: "Copiado. No FitApp: Compete, colar convite.", failed: "Não deu para copiar. Abra o link de novo no navegador.", badTitle: "Este link está incompleto", badBody: "Peça um link novo e toque direto nele." },
+};
+const language = (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2)).find((l) => WORDS[l]) || "en";
+const t = WORDS[language];
+document.documentElement.lang = language;
+for (const e of document.querySelectorAll("[data-t]")) e.textContent = t[e.dataset.t];
+function show() {
+  // Only the exact form of a token gets into the link.
+  const token = /^#([0-9a-f]{32})$/.exec(location.hash);
+  document.getElementById("ok").hidden = !token;
+  document.getElementById("bad").hidden = Boolean(token);
+  if (!token) return;
+  document.getElementById("open").href = "fitapp://join#" + token[1];
+  document.getElementById("copy").onclick = async () => {
+    let done = true;
+    try { await navigator.clipboard.writeText("FITAPPG:" + token[1]); } catch { done = false; }
+    document.getElementById("said").textContent = done ? t.copied : t.failed;
+  };
+}
+addEventListener("hashchange", show);
+show();
+</script>
+</body>
+</html>
